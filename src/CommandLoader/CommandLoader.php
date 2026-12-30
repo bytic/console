@@ -23,7 +23,12 @@ class CommandLoader implements CommandLoaderInterface
         setContainer as private assignContainer;
     }
 
-    public function setContainer(ContainerInterface $container): static
+    public function __construct() {}
+
+    /**
+     * @return $this
+     */
+    public function setContainer(ContainerInterface $container)
     {
         if ($this->container !== $container) {
             $this->assignContainer($container);

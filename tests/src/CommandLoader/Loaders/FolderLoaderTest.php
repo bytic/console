@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ByTIC\Console\Tests\CommandLoader\Loaders;
 
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use App\Console\Model\TestCommand;
 use ByTIC\Console\CommandLoader\Loaders\FolderLoader;
 use ByTIC\Console\Tests\AbstractTest;
@@ -44,11 +45,24 @@ class FolderLoaderTest extends AbstractTest
         self::assertSame([TestCommand::class], $loader->getCommands());
     }
 
-    public function testInvalidExplicitFoldersFail(): void
+    #[IgnoreDeprecations]
+    public function testInvalidExplicitFoldersAreIgnoredWithADeprecation(): void
     {
         $loader = new FolderLoader();
-        $this->expectException(\InvalidArgumentException::class);
+        $loader->setContainer(new Container());
+        $this->expectUserDeprecationMessageMatches('/missing" does not exist/');
         $loader->setFolders([TEST_FIXTURE_PATH . '/missing']);
+        self::assertSame([], $loader->getCommands());
+    }
+
+    #[IgnoreDeprecations]
+    public function testFilesOutsideTheNamespaceAreIgnoredWithADeprecation(): void
+    {
+        $loader = new FolderLoader();
+        $loader->setContainer(new Container());
+        $loader->setNamespaces([TEST_FIXTURE_PATH . '/demoapp/application/Console' => 'Wrong']);
+        $this->expectUserDeprecationMessageMatches('/does not autoload as "Wrong/');
+        self::assertSame([], $loader->getCommands());
     }
 
     public function testMissingConventionalDirectoryIsEmpty(): void

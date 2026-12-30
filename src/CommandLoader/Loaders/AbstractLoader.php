@@ -16,9 +16,12 @@ abstract class AbstractLoader
         setContainer as private assignContainer;
     }
 
-    protected ?array $commands = null;
+    protected $commands = null;
 
-    public function setContainer(ContainerInterface $container): static
+    /**
+     * @return $this
+     */
+    public function setContainer(ContainerInterface $container)
     {
         if ($this->container !== $container) {
             $this->assignContainer($container);
@@ -31,7 +34,7 @@ abstract class AbstractLoader
     /**
      * @return array
      */
-    public function getCommands(): array
+    public function getCommands()
     {
         if ($this->commands === null) {
             $this->commands = $this->generateCommands();

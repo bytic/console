@@ -22,7 +22,7 @@ class HasLoadersTest extends AbstractTest
 
         $loaders = $commandLoader->getLoaders();
         self::assertIsArray($loaders);
-        self::assertCount(2, $loaders);
+        self::assertCount(3, $loaders);
         foreach ($loaders as $loader) {
             self::assertInstanceOf(AbstractLoader::class, $loader);
             self::assertSame($container, $loader->getContainer());

@@ -24,15 +24,10 @@ APIs with patched Process minors because archived Process branches have known
 vulnerabilities. It does not disable Composer's advisory blocking.
 
 Symfony components do not have to share a major version. For example, Console 8
-can run alongside the Symfony DependencyInjection, HTTP, and Routing 7 components
-required by current ByTIC releases. This package does not claim to migrate those
-other ByTIC packages to Symfony 8.
+can run alongside DependencyInjection, HTTP, and Routing 7.
 
-With current ByTIC releases, the highest resolvable Console branch is 8.0:
-Console 8.1 conflicts with the DependencyInjection versions allowed by
-`bytic/container`. Process and Finder 8.1 can be used independently. Composer
-will enforce these upstream restrictions; adopting Console 8.1 requires an
-upstream ByTIC container update.
+Console 8.1 and later need `bytic/container` 2.0.9 or later. With an older
+container, Composer selects Console 8.0.
 
 ## Commands
 
@@ -60,7 +55,8 @@ final class GreetCommand extends Command
 
 Commands may instead override Symfony's
 `execute(InputInterface $input, OutputInterface $output): int`. Legacy void
-`handle()` methods remain successful; other non-integer return values are errors.
+`handle()` methods remain successful; other non-integer return values are cast
+to an integer, which is deprecated.
 
 Use `argument()`, `option()`, `ask()`, `confirm()`, `choice()`, `secret()`, and
 `table()` for input/output. Tables accept arrays or iterable rows. Output helpers
@@ -76,9 +72,11 @@ of the current working directory.
 
 Startup initializes the application container, calls `bootstrap()`, registers
 console services, and creates a console request/router context using `app.url`
-(default: `http://localhost`). It does not run HTTP dispatch/setup hooks.
+(default: `http://localhost`). The `setupRequest()`, `setup()`, `preHandleRequest()`
+and `preRouting()` methods of an application are still called when it has them,
+which is deprecated.
 Without an application bootstrap file, built-in commands are still available.
-An invalid bootstrap or URL fails with a diagnostic and nonzero exit status.
+An invalid bootstrap fails with a diagnostic and nonzero exit status.
 
 `ConsoleServiceProvider` provides shared `Application::class` and
 `CommandLoader::class` services, also available as `console.application` and
@@ -88,18 +86,24 @@ preserved.
 By default, commands are discovered from service providers' `getCommands()`
 results and the application's `Console` directory. Both ByTIC and ordinary
 Symfony command subclasses are supported. Register constructor dependencies in
-the ByTIC container; command classes are resolved through that container.
+the ByTIC container: a command registered there, or one whose constructor needs
+arguments, is resolved through that container.
 
 Classes with `#[AsCommand]` are wrapped in Symfony's `LazyCommand`: metadata
 lookups and ordinary listings do not instantiate them. Commands overriding
 `isEnabled()` are instantiated when Symfony checks their availability.
-Classes configured only through `configure()` and factories without metadata
+Classes with a `configure()` method and factories without metadata
 are resolved eagerly. For explicit lazy factories, register a Symfony
 `LazyCommand` instance rather than inventing a separate metadata format.
 
-Names and aliases must be non-empty and unique. Ambiguous registrations fail
-instead of silently replacing commands. Instances and zero-argument closures
+Names and aliases should be non-empty and unique. The last command registered
+with a name wins, and an alias never replaces a command name; both cases trigger
+a deprecation. Instances and zero-argument closures
 returning commands are also accepted by provider discovery.
+
+When the application loads Symfony bundles, their commands are added too, such as
+`debug:router` and `cache:clear` from FrameworkBundle, and so are services tagged
+`console.command`. A ByTIC command with the same name is kept.
 
 For other namespace layouts:
 
@@ -109,9 +113,9 @@ $folders->setNamespaces([$directory => 'Acme\\Commands']);
 $loader->setLoaders([$folders]);
 ```
 
-Missing conventional directories are ignored; explicitly configured nonexistent
-directories fail. Discovery scans PHP files deterministically and reports files
-that do not match their configured autoload namespace.
+Missing directories are ignored. Discovery scans PHP files in name order.
+Explicitly configured directories that do not exist, and files that do not match
+their autoload namespace, trigger a deprecation.
 
 Discovery and instances are cached. After changing folders, providers, or
 registrations, call the aggregate loader's `reset()`. This clears registered
@@ -129,19 +133,20 @@ container; named calls require an attached console application. Nested calls
 inherit interaction mode and share output verbosity; silent calls use a
 `NullOutput`.
 
-Binary detection returns raw paths. Prefer argument arrays for subprocesses:
+Prefer argument arrays for subprocesses, with the raw paths:
 
 ```php
 $process = new \Symfony\Component\Process\Process([
-    \ByTIC\Console\Application::phpBinary(),
-    \ByTIC\Console\Application::byticBinary(),
+    \ByTIC\Console\Application::phpBinaryPath(),
+    \ByTIC\Console\Application::byticBinaryPath(),
     'app:greet',
 ]);
 $process->mustRun();
 ```
 
-`formatCommandString()` remains available for shell integration and quotes the
-PHP and console paths. Its command-string argument is shell syntax and must not
+`phpBinary()`, `byticBinary()` and `formatCommandString()` are for shell command
+strings. `formatCommandString()` returns the console path followed by the command,
+without PHP. Its command-string argument is shell syntax and must not
 contain unescaped untrusted values.
 
 ## Development

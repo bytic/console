@@ -22,7 +22,7 @@ trait CallsCommands
      * @param Command|string $command
      * @return Command
      */
-    abstract protected function resolveCommand(mixed $command): Command;
+    abstract protected function resolveCommand($command);
 
     /**
      * Call another console command.
@@ -31,7 +31,7 @@ trait CallsCommands
      * @param array $arguments
      * @return int
      */
-    public function call(Command|string $command, array $arguments = []): int
+    public function call($command, array $arguments = [])
     {
         return $this->runCommand($command, $arguments, $this->output);
     }
@@ -43,7 +43,7 @@ trait CallsCommands
      * @param array $arguments
      * @return int
      */
-    public function callSilent(Command|string $command, array $arguments = []): int
+    public function callSilent($command, array $arguments = [])
     {
         return $this->runCommand($command, $arguments, new NullOutput());
     }
@@ -56,7 +56,7 @@ trait CallsCommands
      * @param OutputInterface $output
      * @return int
      */
-    protected function runCommand(Command|string $command, array $arguments, OutputInterface $output): int
+    protected function runCommand($command, array $arguments, OutputInterface $output)
     {
         $command = $this->resolveCommand($command);
         if ($command->getApplication() !== null) {
@@ -75,10 +75,13 @@ trait CallsCommands
      * @param array $arguments
      * @return \Symfony\Component\Console\Input\ArrayInput
      */
-    protected function createInputFromArguments(array $arguments): ArrayInput
+    protected function createInputFromArguments(array $arguments)
     {
         $input = new ArrayInput(array_merge($this->context(), $arguments));
-        $input->setInteractive($this->input->isInteractive());
+        // Not set yet when call() is used before run().
+        if ($this->input !== null) {
+            $input->setInteractive($this->input->isInteractive());
+        }
 
         if ($input->hasParameterOption(['--no-interaction'], true)) {
             $input->setInteractive(false);
@@ -91,7 +94,7 @@ trait CallsCommands
      *
      * @return array
      */
-    protected function context(): array
+    protected function context()
     {
         return [];
     }

@@ -6,7 +6,6 @@ namespace ByTIC\Console;
 
 use ByTIC\Console\Application\DetectBinary;
 use ByTIC\Console\Application\HasBootstrappers;
-use ByTIC\Console\Support\ProcessUtils;
 use Nip\Container\ContainerAwareTrait;
 use Symfony\Component\Console\Application as SymfonyApplication;
 use Composer\InstalledVersions;
@@ -23,12 +22,12 @@ class Application extends SymfonyApplication
     /**
      * @inheritDoc
      */
-    public function __construct(string $name = 'BYTIC Console', ?string $version = null)
+    public function __construct($name = 'BYTIC Console', $version = null)
     {
         $version ??= InstalledVersions::isInstalled('bytic/console')
             ? InstalledVersions::getPrettyVersion('bytic/console')
             : '2.0-dev';
-        parent::__construct($name, $version ?? '2.0-dev');
+        parent::__construct((string) $name, (string) ($version ?? '2.0-dev'));
         $this->bootstrap();
     }
 
@@ -38,8 +37,20 @@ class Application extends SymfonyApplication
      * @param  string  $string
      * @return string
      */
-    public static function formatCommandString(string $string): string
+    public static function formatCommandString($string)
     {
-        return sprintf('%s %s %s', ProcessUtils::escapeArgument(static::phpBinary()), ProcessUtils::escapeArgument(static::byticBinary()), $string);
+        return sprintf('%s %s', static::byticBinary(), $string);
+    }
+
+    /**
+     * Symfony's Kernel, for the commands of Symfony bundles that ask for it.
+     */
+    public function getKernel(): object
+    {
+        if (!$this->hasContainer() || !$this->getContainer()->has('kernel')) {
+            throw new \LogicException('This command needs the Symfony kernel, which exists only in applications that load Symfony bundles.');
+        }
+
+        return $this->getContainer()->get('kernel');
     }
 }

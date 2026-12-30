@@ -13,14 +13,17 @@
   container isolation, request context, and installed production consumers.
 - PHPUnit 11.5, PHPStan 2, PER-CS 2.0 formatting, and Composer scripts.
 
+- Commands of Symfony bundles, when the application loads bundles.
+- `phpBinaryPath()` and `byticBinaryPath()`, `ServiceProvidersLoader::useProviders()`.
+
 ### Changed
 
-- Strict typing and explicit failures replace loosely typed or silently failing
-  paths. Symfony 5 and PHP versions below 8.2 are no longer supported.
-- Provider collections are instance-scoped; duplicate command names/aliases fail.
-- Startup uses Composer's binary proxy, validates the application, binds its
-  container/path, and avoids HTTP dispatch lifecycle hooks.
+- Symfony 5 and PHP versions below 8.2 are no longer supported.
+- The rest of the 1.x API keeps working. What will change in 3.0 triggers a
+  deprecation.
+- Startup uses Composer's binary proxy, validates the application and binds its
+  container and path.
 - Command output uses one style instance; table rows support iterables.
-- Binary helpers return raw paths; shell formatting includes the PHP executable.
+- Startup errors are written to stderr with exit status 1.
 
-See [UPGRADE-2.0.md](UPGRADE-2.0.md) for breaking changes.
+See [UPGRADE-2.0.md](UPGRADE-2.0.md) for the deprecations and what to use instead.

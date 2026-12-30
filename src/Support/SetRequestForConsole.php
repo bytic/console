@@ -10,12 +10,23 @@ use Nip\Router\RequestContext;
 
 class SetRequestForConsole
 {
-    public static function bootstrap(Container $container): void
+    private static ?Container $container = null;
+
+    /**
+     * @param Container $container
+     * @return void
+     */
+    public static function bootstrap($container)
     {
-        $uri = static::detectUrl($container);
+        self::$container = $container;
+        try {
+            $uri = (string) static::detectUrl();
+        } finally {
+            self::$container = null;
+        }
         $components = parse_url($uri);
         if ($components === false || !isset($components['scheme'], $components['host'])) {
-            throw new \InvalidArgumentException(sprintf('Invalid console application URL "%s".', $uri));
+            trigger_deprecation('bytic/console', '2.0', 'The app.url "%s" is not a full URL, add the scheme and the host. This will be an error in 3.0.', $uri);
         }
 
         $server = $_SERVER;
@@ -33,8 +44,12 @@ class SetRequestForConsole
         }
     }
 
-    protected static function detectUrl(Container $container): string
+    /**
+     * @return string
+     */
+    protected static function detectUrl()
     {
+        $container = self::$container ?? Container::getInstance();
         if (!$container->has('config')) {
             return 'http://localhost';
         }
