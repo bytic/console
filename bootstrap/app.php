@@ -7,7 +7,7 @@ use ByTIC\Console\ConsoleServiceProvider;
 use ByTIC\Console\Support\ApplicationDetector;
 use Nip\Container\Container;
 
-$container = (new ApplicationDetector())->getContainer() ?? new Container();
+$container = (new ApplicationDetector())->getContainer() ?: new Container();
 Container::setInstance($container);
 
 $provider = new ConsoleServiceProvider();

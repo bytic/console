@@ -16,7 +16,7 @@ trait HasBootstrappers
      *
      * @var array
      */
-    protected static array $bootstrappers = [];
+    protected static $bootstrappers = [];
 
     /**
      * Register a console "starting" bootstrapper.
@@ -24,7 +24,7 @@ trait HasBootstrappers
      * @param Closure $callback
      * @return void
      */
-    public static function starting(Closure $callback): void
+    public static function starting(Closure $callback)
     {
         static::$bootstrappers[] = $callback;
     }
@@ -39,7 +39,7 @@ trait HasBootstrappers
      *
      * @return void
      */
-    protected function bootstrap(): void
+    protected function bootstrap()
     {
         foreach (static::$bootstrappers as $bootstrapper) {
             $bootstrapper($this);

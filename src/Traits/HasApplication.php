@@ -7,16 +7,19 @@ namespace ByTIC\Console\Traits;
 use Nip\Application\Application;
 use Nip\Container\Container;
 use Psr\Container\ContainerInterface;
-use Symfony\Component\Console\Exception\LogicException;
 
 /**
  * Trait HasApplication
  */
 trait HasApplication
 {
-    protected ?ContainerInterface $container = null;
+    /** @var ContainerInterface|null */
+    protected $container = null;
 
-    public function setContainer(ContainerInterface $container): static
+    /**
+     * @return $this
+     */
+    public function setContainer(ContainerInterface $container)
     {
         $this->container = $container;
 
@@ -24,26 +27,41 @@ trait HasApplication
     }
 
     /**
-     * @return ContainerInterface
+     * @return Container|ContainerInterface
      */
-    public function getContainer(): ContainerInterface
+    public function getContainer()
+    {
+        $container = $this->findContainer();
+        if ($container !== null) {
+            return $container;
+        }
+
+        $container = Container::getInstance();
+        trigger_deprecation('bytic/console', '2.0', 'Reading the global container from the command "%s" is deprecated, call setContainer() or add the command to a ByTIC console application.', static::class);
+
+        return $container;
+    }
+
+    /**
+     * The container of this command or of its console application.
+     */
+    private function findContainer(): ?ContainerInterface
     {
         if ($this->container !== null) {
             return $this->container;
         }
         $application = $this->getApplication();
-        if ($application instanceof \ByTIC\Console\Application && $application->hasContainer()) {
-            return $application->getContainer();
-        }
 
-        throw new LogicException('No container configured for this command.');
+        return $application instanceof \ByTIC\Console\Application && $application->hasContainer()
+            ? $application->getContainer()
+            : null;
     }
 
     /**
      * @param null|string $name
      * @return mixed|Container|object
      */
-    protected function getFromContainer(?string $name = null): mixed
+    protected function getFromContainer($name = null)
     {
         if (empty($name)) {
             return $this->getContainer();
@@ -53,15 +71,10 @@ trait HasApplication
     }
 
     /**
-     * @return Application
+     * @return Application|Container
      */
-    protected function getByticApp(): Application
+    protected function getByticApp()
     {
-        $application = $this->getFromContainer('app');
-        if (!$application instanceof Application) {
-            throw new LogicException('The app service must be a ByTIC application.');
-        }
-
-        return $application;
+        return $this->getFromContainer('app');
     }
 }

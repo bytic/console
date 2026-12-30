@@ -5,21 +5,22 @@ declare(strict_types=1);
 namespace ByTIC\Console;
 
 use ByTIC\Console\CommandLoader\CommandLoader;
+use ByTIC\Console\Support\CommandFactory;
 use Nip\Container\Container;
 use Nip\Container\ServiceProviders\Providers\AbstractSignatureServiceProvider;
 
 class ConsoleServiceProvider extends AbstractSignatureServiceProvider
 {
-    public function register(): void
+    public function register()
     {
         $this->registerCommandLoader();
         $this->registerApplication();
     }
 
-    public function registerApplication(): void
+    public function registerApplication()
     {
         $container = $this->consoleContainer();
-        if (!$container->initialized(Application::class) && !$container->hasDefinition(Application::class)) {
+        if (!CommandFactory::isRegistered(Application::class, $container)) {
             $container->share(Application::class, static function () use ($container): Application {
                 static $application;
                 if ($application === null) {
@@ -41,10 +42,10 @@ class ConsoleServiceProvider extends AbstractSignatureServiceProvider
         $container->alias(Application::class, 'console.application');
     }
 
-    public function registerCommandLoader(): void
+    public function registerCommandLoader()
     {
         $container = $this->consoleContainer();
-        if (!$container->initialized(CommandLoader::class) && !$container->hasDefinition(CommandLoader::class)) {
+        if (!CommandFactory::isRegistered(CommandLoader::class, $container)) {
             $container->share(CommandLoader::class, static function () use ($container): CommandLoader {
                 static $loader;
                 if ($loader === null) {
@@ -64,7 +65,7 @@ class ConsoleServiceProvider extends AbstractSignatureServiceProvider
         $container->alias(CommandLoader::class, 'console.command-loader');
     }
 
-    public function provides(): array
+    public function provides()
     {
         return [Application::class, CommandLoader::class, 'console.application', 'console.command-loader'];
     }

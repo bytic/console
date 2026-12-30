@@ -57,4 +57,17 @@ class ConsoleServiceProviderTest extends AbstractTest
         self::assertSame($container, $application->getContainer());
         self::assertSame($container, $loader->getContainer());
     }
+
+    public function testServicesCanBeRegisteredInACompiledContainer(): void
+    {
+        // Applications that load Symfony bundles wrap a container that is already compiled.
+        $container = new Container(new \Symfony\Component\DependencyInjection\Container());
+        $provider = new ConsoleServiceProvider();
+        $provider->setContainer($container);
+        $provider->register();
+        $application = $container->get('console.application');
+        self::assertInstanceOf(Application::class, $application);
+        self::assertSame($application, $container->get(Application::class));
+        self::assertSame($container, $application->getContainer());
+    }
 }

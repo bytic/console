@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ByTIC\Console\Tests\Support;
 
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use ByTIC\Console\Support\SetRequestForConsole;
 use ByTIC\Console\Tests\AbstractTest;
 use Nip\Config\Config;
@@ -27,11 +28,13 @@ class SetRequestForConsoleTest extends AbstractTest
         self::assertSame('localhost', $container->get('request')->getHost());
     }
 
-    public function testInvalidUrlFailsExplicitly(): void
+    #[IgnoreDeprecations]
+    public function testUrlWithoutSchemeIsStillAccepted(): void
     {
         $container = new Container();
-        $container->set('config', new Config(['app' => ['url' => 'not a url']]));
-        $this->expectException(\InvalidArgumentException::class);
+        $container->set('config', new Config(['app' => ['url' => 'console.example']]));
+        $this->expectUserDeprecationMessageMatches('/"console.example" is not a full URL/');
         SetRequestForConsole::bootstrap($container);
+        self::assertTrue($container->has('request'));
     }
 }

@@ -11,6 +11,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ChoiceQuestion;
 use Symfony\Component\Console\Question\Question;
+use Symfony\Component\Console\Style\OutputStyle;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
@@ -21,37 +22,37 @@ trait InteractsWithIO
     /**
      * The input interface implementation.
      *
-     * @var \Symfony\Component\Console\Input\InputInterface
+     * @var \Symfony\Component\Console\Input\InputInterface|null
      */
-    protected InputInterface $input;
+    protected $input;
 
     /**
      * The output interface implementation.
      *
      * @var \Symfony\Component\Console\Output\OutputInterface
      */
-    protected OutputInterface $output;
+    protected $output;
 
     /**
      * The output interface implementation.
      *
      * @var SymfonyStyle
      */
-    protected SymfonyStyle $io;
+    protected $io;
 
     /**
      * The default verbosity of output commands.
      *
      * @var int
      */
-    protected int $verbosity = OutputInterface::VERBOSITY_NORMAL;
+    protected $verbosity = OutputInterface::VERBOSITY_NORMAL;
 
     /**
      * The mapping between human readable verbosity levels and Symfony's OutputInterface.
      *
      * @var array
      */
-    protected array $verbosityMap = [
+    protected $verbosityMap = [
         'v' => OutputInterface::VERBOSITY_VERBOSE,
         'vv' => OutputInterface::VERBOSITY_VERY_VERBOSE,
         'vvv' => OutputInterface::VERBOSITY_DEBUG,
@@ -65,9 +66,9 @@ trait InteractsWithIO
      * @param string $name
      * @return bool
      */
-    public function hasArgument(string $name): bool
+    public function hasArgument($name)
     {
-        return $this->input->hasArgument($name);
+        return $this->input->hasArgument((string) $name);
     }
 
     /**
@@ -76,13 +77,13 @@ trait InteractsWithIO
      * @param string|null $key
      * @return string|array|null
      */
-    public function argument(?string $key = null): mixed
+    public function argument($key = null)
     {
         if (is_null($key)) {
             return $this->input->getArguments();
         }
 
-        return $this->input->getArgument($key);
+        return $this->input->getArgument((string) $key);
     }
 
     /**
@@ -90,7 +91,7 @@ trait InteractsWithIO
      *
      * @return array
      */
-    public function arguments(): array
+    public function arguments()
     {
         return $this->argument();
     }
@@ -101,9 +102,9 @@ trait InteractsWithIO
      * @param string $name
      * @return bool
      */
-    public function hasOption(string $name): bool
+    public function hasOption($name)
     {
-        return $this->input->hasOption($name);
+        return $this->input->hasOption((string) $name);
     }
 
     /**
@@ -112,13 +113,13 @@ trait InteractsWithIO
      * @param string|null $key
      * @return string|array|bool|null
      */
-    public function option(?string $key = null): mixed
+    public function option($key = null)
     {
         if (is_null($key)) {
             return $this->input->getOptions();
         }
 
-        return $this->input->getOption($key);
+        return $this->input->getOption((string) $key);
     }
 
     /**
@@ -126,7 +127,7 @@ trait InteractsWithIO
      *
      * @return array
      */
-    public function options(): array
+    public function options()
     {
         return $this->option();
     }
@@ -138,9 +139,9 @@ trait InteractsWithIO
      * @param bool $default
      * @return bool
      */
-    public function confirm(string $question, bool $default = false): bool
+    public function confirm($question, $default = false)
     {
-        return $this->io->confirm($question, $default);
+        return $this->io->confirm((string) $question, (bool) $default);
     }
 
     /**
@@ -150,9 +151,9 @@ trait InteractsWithIO
      * @param string|null $default
      * @return mixed
      */
-    public function ask(string $question, ?string $default = null): mixed
+    public function ask($question, $default = null)
     {
-        return $this->io->ask($question, $default);
+        return $this->io->ask((string) $question, $default === null ? null : (string) $default);
     }
 
     /**
@@ -163,7 +164,7 @@ trait InteractsWithIO
      * @param string|null $default
      * @return mixed
      */
-    public function anticipate(string $question, array|callable $choices, ?string $default = null): mixed
+    public function anticipate($question, $choices, $default = null)
     {
         return $this->askWithCompletion($question, $choices, $default);
     }
@@ -176,9 +177,9 @@ trait InteractsWithIO
      * @param string|null $default
      * @return mixed
      */
-    public function askWithCompletion(string $question, array|callable $choices, ?string $default = null): mixed
+    public function askWithCompletion($question, $choices, $default = null)
     {
-        $question = new Question($question, $default);
+        $question = new Question((string) $question, $default);
 
         is_callable($choices)
             ? $question->setAutocompleterCallback($choices)
@@ -194,11 +195,11 @@ trait InteractsWithIO
      * @param bool $fallback
      * @return mixed
      */
-    public function secret(string $question, bool $fallback = true): mixed
+    public function secret($question, $fallback = true)
     {
-        $question = new Question($question);
+        $question = new Question((string) $question);
 
-        $question->setHidden(true)->setHiddenFallback($fallback);
+        $question->setHidden(true)->setHiddenFallback((bool) $fallback);
 
         return $this->io->askQuestion($question);
     }
@@ -213,11 +214,11 @@ trait InteractsWithIO
      * @param bool $multiple
      * @return string|array
      */
-    public function choice(string $question, array $choices, string|int|null $default = null, ?int $attempts = null, bool $multiple = false): string|array
+    public function choice($question, array $choices, $default = null, $attempts = null, $multiple = false)
     {
-        $question = new ChoiceQuestion($question, $choices, $default);
+        $question = new ChoiceQuestion((string) $question, $choices, $default);
 
-        $question->setMaxAttempts($attempts)->setMultiselect($multiple);
+        $question->setMaxAttempts($attempts === null ? null : (int) $attempts)->setMultiselect((bool) $multiple);
 
         return $this->io->askQuestion($question);
     }
@@ -226,16 +227,20 @@ trait InteractsWithIO
      * Format input to textual table.
      *
      * @param array $headers
-     * @param iterable<array> $rows
+     * @param iterable<array>|object $rows Rows, or an object with a toArray() method
      * @param string $tableStyle
      * @param array $columnStyles
      * @return void
      */
-    public function table($headers, iterable $rows, $tableStyle = 'default', array $columnStyles = []): void
+    public function table($headers, $rows, $tableStyle = 'default', array $columnStyles = [])
     {
         $table = new Table($this->io);
 
-        $rows = is_array($rows) ? $rows : iterator_to_array($rows, false);
+        if (is_object($rows) && method_exists($rows, 'toArray')) {
+            $rows = $rows->toArray();
+        } elseif ($rows instanceof \Traversable) {
+            $rows = iterator_to_array($rows, false);
+        }
 
         $table->setHeaders((array) $headers)->setRows($rows)->setStyle($tableStyle);
 
@@ -253,7 +258,7 @@ trait InteractsWithIO
      * @param int|string|null $verbosity
      * @return void
      */
-    public function info(string $string, string|int|null $verbosity = null): void
+    public function info($string, $verbosity = null)
     {
         $this->line($string, 'info', $verbosity);
     }
@@ -266,9 +271,9 @@ trait InteractsWithIO
      * @param int|string|null $verbosity
      * @return void
      */
-    public function line(string $string, ?string $style = null, string|int|null $verbosity = null): void
+    public function line($string, $style = null, $verbosity = null)
     {
-        $styled = $style ? "<$style>$string</$style>" : $string;
+        $styled = $style ? "<$style>$string</$style>" : (string) $string;
 
         $this->io->writeln($styled, $this->parseVerbosity($verbosity));
     }
@@ -280,7 +285,7 @@ trait InteractsWithIO
      * @param int|string|null $verbosity
      * @return void
      */
-    public function comment(string $string, string|int|null $verbosity = null): void
+    public function comment($string, $verbosity = null)
     {
         $this->line($string, 'comment', $verbosity);
     }
@@ -292,7 +297,7 @@ trait InteractsWithIO
      * @param int|string|null $verbosity
      * @return void
      */
-    public function question(string $string, string|int|null $verbosity = null): void
+    public function question($string, $verbosity = null)
     {
         $this->line($string, 'question', $verbosity);
     }
@@ -304,7 +309,7 @@ trait InteractsWithIO
      * @param int|string|null $verbosity
      * @return void
      */
-    public function error(string $string, string|int|null $verbosity = null): void
+    public function error($string, $verbosity = null)
     {
         $this->line($string, 'error', $verbosity);
     }
@@ -316,7 +321,7 @@ trait InteractsWithIO
      * @param int|string|null $verbosity
      * @return void
      */
-    public function warn(string $string, string|int|null $verbosity = null): void
+    public function warn($string, $verbosity = null)
     {
         if (!$this->io->getFormatter()->hasStyle('warning')) {
             $style = new OutputFormatterStyle('yellow');
@@ -333,9 +338,9 @@ trait InteractsWithIO
      * @param string $string
      * @return void
      */
-    public function alert(string $string): void
+    public function alert($string)
     {
-        $length = Str::length(strip_tags($string)) + 12;
+        $length = Str::length(strip_tags((string) $string)) + 12;
 
         $this->comment(str_repeat('*', $length));
         $this->comment('*     ' . $string . '     *');
@@ -350,7 +355,7 @@ trait InteractsWithIO
      * @param \Symfony\Component\Console\Input\InputInterface $input
      * @return void
      */
-    public function setInput(InputInterface $input): void
+    public function setInput(InputInterface $input)
     {
         $this->input = $input;
     }
@@ -361,7 +366,7 @@ trait InteractsWithIO
      * @param SymfonyStyle $io
      * @return void
      */
-    public function setIo(SymfonyStyle $io): void
+    public function setIo(OutputStyle $io)
     {
         $this->io = $io;
     }
@@ -372,7 +377,7 @@ trait InteractsWithIO
      * @param string|int $level
      * @return void
      */
-    protected function setVerbosity(string|int $level): void
+    protected function setVerbosity($level)
     {
         $this->verbosity = $this->parseVerbosity($level);
     }
@@ -383,7 +388,7 @@ trait InteractsWithIO
      * @param string|int|null $level
      * @return int
      */
-    protected function parseVerbosity(string|int|null $level = null): int
+    protected function parseVerbosity($level = null)
     {
         if ($level === 'silent') {
             if (!defined(OutputInterface::class . '::VERBOSITY_SILENT')) {
@@ -406,7 +411,7 @@ trait InteractsWithIO
      *
      * @return SymfonyStyle
      */
-    public function getIo(): SymfonyStyle
+    public function getIo()
     {
         return $this->io;
     }

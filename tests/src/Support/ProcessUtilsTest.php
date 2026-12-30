@@ -23,14 +23,11 @@ class ProcessUtilsTest extends AbstractTest
         }
     }
 
-    public function testBinaryPathsAreRawAndFormattingIncludesPhp(): void
+    public function testBinaryPathsAreRawAndShellHelpersAreEscaped(): void
     {
-        self::assertFileExists(Application::phpBinary());
-        self::assertFileExists(Application::byticBinary());
-        self::assertSame(
-            ProcessUtils::escapeArgument(Application::phpBinary()) . ' '
-                . ProcessUtils::escapeArgument(Application::byticBinary()) . ' list',
-            Application::formatCommandString('list'),
-        );
+        self::assertFileExists(Application::phpBinaryPath());
+        self::assertFileExists(Application::byticBinaryPath());
+        self::assertSame(ProcessUtils::escapeArgument(Application::phpBinaryPath()), Application::phpBinary());
+        self::assertSame(Application::byticBinary() . ' list', Application::formatCommandString('list'));
     }
 }

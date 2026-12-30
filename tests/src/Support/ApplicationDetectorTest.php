@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ByTIC\Console\Tests\Support;
 
+use Nip\Container\ServiceProviders\ProviderRepository;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use ByTIC\Console\Support\ApplicationDetector;
 use ByTIC\Console\Tests\AbstractTest;
 use Nip\Container\Container;
@@ -42,6 +44,71 @@ class ApplicationDetectorTest extends AbstractTest
 
     public function testMissingApplicationIsOptional(): void
     {
-        self::assertNull((new ApplicationDetector(PROJECT_BASE_PATH))->getContainer());
+        self::assertFalse((new ApplicationDetector(PROJECT_BASE_PATH))->getContainer());
+    }
+
+    #[IgnoreDeprecations]
+    public function testLegacyHooksAreStillCalled(): void
+    {
+        $application = new class {
+            public array $calls = [];
+            private Container $container;
+
+            public function __construct()
+            {
+                $this->container = new Container();
+            }
+
+            public function hasContainer(): bool
+            {
+                return true;
+            }
+
+            public function getContainer(): Container
+            {
+                return $this->container;
+            }
+
+            public function path(): string
+            {
+                return __DIR__;
+            }
+
+            public function getProviderRepository(): ProviderRepository
+            {
+                return new ProviderRepository();
+            }
+
+            public function bootstrap(): void
+            {
+                $this->calls[] = 'bootstrap';
+            }
+
+            public function setupRequest(): void
+            {
+                $this->calls[] = 'setupRequest';
+            }
+
+            public function preRouting(): void
+            {
+                $this->calls[] = 'preRouting';
+            }
+        };
+        $detector = new class (__DIR__) extends ApplicationDetector {
+            public object $application;
+
+            protected function getBootstrapApp()
+            {
+                return $this->application;
+            }
+        };
+        $detector->application = $application;
+        $global = Container::getInstance();
+        try {
+            self::assertSame($application->getContainer(), $detector->getContainer());
+        } finally {
+            Container::setInstance($global);
+        }
+        self::assertSame(['bootstrap', 'setupRequest', 'preRouting'], $application->calls);
     }
 }

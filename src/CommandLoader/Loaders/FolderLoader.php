@@ -11,22 +11,21 @@ use Symfony\Component\Finder\Finder;
 class FolderLoader extends AbstractLoader
 {
     /** @var list<string>|null */
-    protected ?array $folders = null;
+    protected $folders = null;
 
     /** @var array<string, string> */
     protected array $namespaces = [];
 
+    private bool $isConventional = false;
+
     /** @return list<string> */
     public function getFolders(): array
     {
-        if ($this->folders !== null) {
-            return $this->folders;
+        if ($this->folders === null) {
+            $this->initFolders();
         }
-        $container = $this->getContainer();
 
-        return $container->has('path')
-            ? [$container->get('path') . DIRECTORY_SEPARATOR . 'Console']
-            : [];
+        return $this->folders ?? [];
     }
 
     /** @param list<string> $folders */
@@ -34,11 +33,12 @@ class FolderLoader extends AbstractLoader
     {
         foreach ($folders as $folder) {
             if (!is_dir($folder)) {
-                throw new \InvalidArgumentException(sprintf('Command directory "%s" does not exist.', $folder));
+                trigger_deprecation('bytic/console', '2.0', 'The command directory "%s" does not exist, it is ignored. This will be an error in 3.0.', $folder);
             }
         }
         $this->folders = $folders;
         $this->namespaces = [];
+        $this->isConventional = false;
         $this->reset();
     }
 
@@ -49,14 +49,44 @@ class FolderLoader extends AbstractLoader
         $this->namespaces = $namespaces;
     }
 
+    public function reset(): void
+    {
+        parent::reset();
+        if ($this->isConventional) {
+            $this->folders = null;
+            $this->isConventional = false;
+        }
+    }
+
+    /**
+     * Sets the application's Console folder, when no folders were given.
+     *
+     * @return void
+     */
+    protected function initFolders()
+    {
+        $container = $this->getContainer();
+        $this->folders = $container->has('path')
+            ? [$container->get('path') . DIRECTORY_SEPARATOR . 'Console']
+            : [];
+        $this->isConventional = true;
+    }
+
     protected function generateCommands(): array
     {
-        $commands = [];
-        foreach (array_unique($this->getFolders()) as $folder) {
-            if (!is_dir($folder)) {
-                continue;
-            }
+        $paths = array_filter(array_unique($this->getFolders()), 'is_dir');
 
+        return $paths === [] ? [] : $this->loadCommandsFromPaths($paths);
+    }
+
+    /**
+     * @param array<string> $paths
+     * @return list<class-string<Command>>
+     */
+    protected function loadCommandsFromPaths($paths)
+    {
+        $commands = [];
+        foreach ($paths as $folder) {
             $base = realpath($folder);
             $namespace = $this->namespaces[$folder] ?? null;
             if ($namespace === null) {
@@ -67,19 +97,18 @@ class FolderLoader extends AbstractLoader
                 $base = realpath((string) $container->get('path'));
                 $namespace = $container->get('app')->getRootNamespace();
             }
-            if ($base === false) {
-                throw new \LogicException(sprintf('Cannot resolve command base directory for "%s".', $folder));
-            }
 
             foreach ((new Finder())->in($folder)->files()->name('*.php')->sortByName() as $file) {
                 $path = $file->getRealPath();
-                if ($path === false || !str_starts_with($path, $base . DIRECTORY_SEPARATOR)) {
-                    throw new \LogicException(sprintf('Command file "%s" is outside its namespace directory.', $file->getPathname()));
+                if ($base === false || $path === false || !str_starts_with($path, $base . DIRECTORY_SEPARATOR)) {
+                    trigger_deprecation('bytic/console', '2.0', 'The command file "%s" is outside its namespace directory, it is ignored. Use setNamespaces().', $file->getPathname());
+                    continue;
                 }
                 $relative = substr($path, strlen($base) + 1, -4);
                 $class = rtrim($namespace, '\\') . '\\' . str_replace(DIRECTORY_SEPARATOR, '\\', $relative);
-                if (!class_exists($class) && !interface_exists($class, false) && !trait_exists($class, false)) {
-                    throw new \LogicException(sprintf('Command file "%s" does not autoload as "%s".', $path, $class));
+                if (!class_exists($class) && !interface_exists($class, false) && !trait_exists($class, false) && !enum_exists($class, false)) {
+                    trigger_deprecation('bytic/console', '2.0', 'The command file "%s" does not autoload as "%s", it is ignored.', $path, $class);
+                    continue;
                 }
                 if (is_subclass_of($class, Command::class) && !(new ReflectionClass($class))->isAbstract()) {
                     $commands[] = $class;

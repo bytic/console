@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ByTIC\Console\CommandLoader\Traits;
 
 use ByTIC\Console\CommandLoader\Loaders\AbstractLoader;
+use ByTIC\Console\CommandLoader\Loaders\BundleCommandsLoader;
 use ByTIC\Console\CommandLoader\Loaders\FolderLoader;
 use ByTIC\Console\CommandLoader\Loaders\ServiceProvidersLoader;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -14,8 +15,8 @@ use Symfony\Component\Console\Command\LazyCommand;
 trait HasLoaders
 {
     /** @var list<AbstractLoader>|null */
-    protected ?array $loaders = null;
-    protected bool $isLoaded = false;
+    protected $loaders = null;
+    protected $isLoaded = false;
     private bool $isLoading = false;
 
     protected function isLoaded(): bool
@@ -23,7 +24,7 @@ trait HasLoaders
         return $this->isLoaded;
     }
 
-    protected function checkLoaded(): void
+    protected function checkLoaded()
     {
         if ($this->isLoaded()) {
             return;
@@ -37,6 +38,10 @@ trait HasLoaders
         try {
             foreach ($this->getLoaders() as $loader) {
                 foreach ($loader->getCommands() as $registration) {
+                    // A ByTIC command keeps its name when a bundle uses the same one.
+                    if ($loader instanceof BundleCommandsLoader && isset($this->commands[$registration->getName()])) {
+                        continue;
+                    }
                     $this->addCommand($this->createDiscoveredCommand($registration));
                 }
             }
@@ -53,7 +58,10 @@ trait HasLoaders
     {
         if (is_string($registration) && is_a($registration, Command::class, true)) {
             $attributes = (new \ReflectionClass($registration))->getAttributes(AsCommand::class);
-            if ($attributes !== []) {
+            // A command with a configure() method can change its attribute's data there.
+            $isConfigured = (new \ReflectionMethod($registration, 'configure'))
+                ->getDeclaringClass()->getName() !== Command::class;
+            if ($attributes !== [] && !$isConfigured) {
                 $metadata = $attributes[0]->newInstance();
                 $names = explode('|', $metadata->name);
                 $hidden = $names[0] === '';
@@ -82,7 +90,7 @@ trait HasLoaders
     }
 
     /** @return list<AbstractLoader> */
-    public function getLoaders(): array
+    public function getLoaders()
     {
         if ($this->loaders === null) {
             $this->initLoaders();
@@ -110,7 +118,7 @@ trait HasLoaders
         }
     }
 
-    protected function initLoaders(): void
+    protected function initLoaders()
     {
         $this->loaders = [];
         foreach ($this->getEnabledLoaders() as $class) {
@@ -121,8 +129,8 @@ trait HasLoaders
     }
 
     /** @return list<class-string<AbstractLoader>> */
-    protected function getEnabledLoaders(): array
+    protected function getEnabledLoaders()
     {
-        return [ServiceProvidersLoader::class, FolderLoader::class];
+        return [ServiceProvidersLoader::class, FolderLoader::class, BundleCommandsLoader::class];
     }
 }

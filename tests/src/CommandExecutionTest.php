@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ByTIC\Console\Tests;
 
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use ByTIC\Console\Application;
 use ByTIC\Console\Command;
 use ByTIC\Console\CommandLoader\CommandLoader;
@@ -54,16 +55,17 @@ class CommandExecutionTest extends AbstractTest
         self::assertSame(0, (new CommandTester($command))->execute([]));
     }
 
-    public function testInvalidHandlerReturnIsRejected(): void
+    #[IgnoreDeprecations]
+    public function testOtherHandlerReturnsAreCastWithADeprecation(): void
     {
         $command = new class ('test:invalid') extends Command {
             public function handle(): string
             {
-                return 'invalid';
+                return '3';
             }
         };
-        $this->expectException(\Symfony\Component\Console\Exception\LogicException::class);
-        (new CommandTester($command))->execute([]);
+        $this->expectUserDeprecationMessageMatches('/Returning "string" from ".+::handle\(\)" is deprecated/');
+        self::assertSame(3, (new CommandTester($command))->execute([]));
     }
 
     public function testExecuteOverrideIsSupported(): void
